@@ -3,7 +3,7 @@ export const STARTER_CARDS = [
     key: "recruit",
     name: "ทหารฝึกหัด",
     power: 1,
-    set: "STARTER",
+    set: "Basic",
     tier: "A",
     ability: "",
     effect: null
@@ -12,7 +12,7 @@ export const STARTER_CARDS = [
     key: "champion",
     name: "แชมป์เปี้ยน",
     power: 3,
-    set: "STARTER",
+    set: "Basic",
     tier: "A",
     ability: "",
     effect: null
@@ -21,6 +21,33 @@ export const STARTER_CARDS = [
 
 export const DRAFT_POOL_A = [
   {
+    key: "a_dog",
+    name: "หมาคู่ใจ",
+    power: 2,
+    set: "City",
+    tier: "A",
+    ability: "+1 พลังเมื่อถือธง",
+    effect: { type: "flag_bonus", bonus: 1 }
+  },
+  {
+    key: "a_jester",
+    name: "ตัวตลกป่วน",
+    power: 1,
+    set: "Show",
+    tier: "A",
+    ability: "+2 พลังเมื่อจั่วใบแรก",
+    effect: { type: "first_draw_bonus", bonus: 2 }
+  },
+  {
+    key: "a_thief",
+    name: "โจรปล้นธง",
+    power: 3,
+    set: "City",
+    tier: "A",
+    ability: "+2 พลังเมื่อแย่งธง",
+    effect: { type: "attack_bonus", bonus: 2 }
+  },
+  {
     key: "hermit",
     name: "ฤาษีปราสาท",
     power: 2,
@@ -28,15 +55,6 @@ export const DRAFT_POOL_A = [
     tier: "A",
     ability: "+2 พลังหากไม่มีการ์ดเมืองบนม้านั่ง",
     effect: { type: "bench_missing_set", targetSet: "City", bonus: 2 }
-  },
-  {
-    key: "jester",
-    name: "ตัวตลกคณะละคร",
-    power: 1,
-    set: "Show",
-    tier: "A",
-    ability: "+3 พลังหากมีการ์ดพลัง 1 บนม้านั่ง",
-    effect: { type: "bench_has_power", power: 1, bonus: 3 }
   },
   {
     key: "stable_boy",
@@ -50,6 +68,33 @@ export const DRAFT_POOL_A = [
 ];
 
 export const DRAFT_POOL_B = [
+  {
+    key: "b_knight",
+    name: "อัศวินเหล็ก",
+    power: 4,
+    set: "Castle",
+    tier: "B",
+    ability: "+2 พลังเมื่อป้องกันธง",
+    effect: { type: "flag_bonus", bonus: 2 }
+  },
+  {
+    key: "b_ninja",
+    name: "นินจาเงา",
+    power: 3,
+    set: "Shadow",
+    tier: "B",
+    ability: "+1 พลังเมื่อเป็นผู้ท้าชิง",
+    effect: { type: "attack_bonus", bonus: 1 }
+  },
+  {
+    key: "b_mage",
+    name: "จอมเวทไฟ",
+    power: 4,
+    set: "Castle",
+    tier: "B",
+    ability: "+1 พลังเมื่อเป็นฝ่ายบุก",
+    effect: { type: "attack_bonus", bonus: 1 }
+  },
   {
     key: "ufo",
     name: "ยูเอฟโอ",
@@ -71,6 +116,33 @@ export const DRAFT_POOL_B = [
 ];
 
 export const DRAFT_POOL_C = [
+  {
+    key: "c_golem",
+    name: "ยักษ์หิน",
+    power: 6,
+    set: "Castle",
+    tier: "C",
+    ability: "พลังสูงมาก แต่กินที่ม้านั่ง",
+    effect: { type: "heavy_flag", bonus: 0 }
+  },
+  {
+    key: "c_ufo",
+    name: "ยูเอฟโอจู่โจม",
+    power: 5,
+    set: "Space",
+    tier: "C",
+    ability: "+1 พลังเมื่อรวมกองทัพ",
+    effect: { type: "attack_bonus", bonus: 1 }
+  },
+  {
+    key: "c_mech",
+    name: "หุ่นรบ MK-2",
+    power: 5,
+    set: "Lab",
+    tier: "C",
+    ability: "โจมตีหนักในรอบท้าย",
+    effect: { type: "flag_or_attack_bonus", bonus: 2 }
+  },
   {
     key: "illusionist",
     name: "นักมายากล",
