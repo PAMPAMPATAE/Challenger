@@ -15,6 +15,12 @@ export const DRAFT_POOL_C = [
   { key: "c_1", name: "ชื่อการ์ด C1", power: 6, set: "C", ability: "ข้อความสกิลตามการ์ดจริง" }
 ];
 
+export const DRAFT_POOL = [
+  ...DRAFT_POOL_A,
+  ...DRAFT_POOL_B,
+  ...DRAFT_POOL_C
+];
+
 export function cloneDeckWithIds(cards, prefix) {
   return cards.map((c, i) => ({
     ...c,
