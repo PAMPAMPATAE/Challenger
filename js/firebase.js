@@ -13,12 +13,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAO8QXZSM0WSXB7oFYbRX8xn_URIBUkykc",
-  authDomain: "brass-birmingham-e41c1.firebaseapp.com",
-  projectId: "brass-birmingham-e41c1",
-  storageBucket: "brass-birmingham-e41c1.firebasestorage.app",
-  messagingSenderId: "281343270143",
-  appId: "1:281343270143:web:b8fec81ff7dec1d69140ca"
+  apiKey: "AIzaSyAcnjK35JQTMEgbEW8-38FqZgdv7WeB3Eo",
+  authDomain: "challenger-61073.firebaseapp.com",
+  projectId: "challenger-61073",
+  storageBucket: "challenger-61073.firebasestorage.app",
+  messagingSenderId: "1072383034674",
+  appId: "1:1072383034674:web:33c126a474ab868dc3032b"
 };
 
 const app = initializeApp(firebaseConfig);
