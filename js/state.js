@@ -35,10 +35,11 @@ export function createPlayer(id, name, colorIndex) {
 export function createInitialGameState(roomCode, hostPlayer) {
   return {
     roomCode,
-    phase: "lobby", // "lobby" | "playing" | "finished"
-    era: "canal",   // "canal" | "rail"
+    phase: "lobby",
+    era: "canal",
     round: 1,
     hostId: hostPlayer.id,
+    playerUids: [hostPlayer.id],
     players: [hostPlayer],
     turnOrder: [hostPlayer.id],
     currentTurnIndex: 0,
@@ -48,8 +49,8 @@ export function createInitialGameState(roomCode, hostPlayer) {
       coal: 13,
       iron: 8
     },
-    boardIndustries: {}, // { cityId: [{ type, ownerId, flipped }] }
-    boardLinks: {},      // { linkId: { ownerId, era } }
+    boardIndustries: {},
+    boardLinks: {},
     logs: [`Room ${roomCode} created by ${hostPlayer.name}.`],
     updatedAt: Date.now()
   };
