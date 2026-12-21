@@ -26,26 +26,34 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const ROOM_COLLECTION = "challengers_rooms";
+let authPromise = null;
 
 export function ensureAuth() {
-  return new Promise((resolve, reject) => {
-    if (auth.currentUser) return resolve(auth.currentUser.uid);
+  if (auth.currentUser) return Promise.resolve(auth.currentUser.uid);
+  if (authPromise) return authPromise;
+
+  authPromise = new Promise((resolve, reject) => {
     const unsub = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        unsub();
-        resolve(user.uid);
-      } else {
-        try {
+      try {
+        if (user) {
+          unsub();
+          authPromise = null;
+          resolve(user.uid);
+        } else {
           const cred = await signInAnonymously(auth);
           unsub();
+          authPromise = null;
           resolve(cred.user.uid);
-        } catch (err) {
-          unsub();
-          reject(err);
         }
+      } catch (err) {
+        unsub();
+        authPromise = null;
+        reject(err);
       }
     });
   });
+
+  return authPromise;
 }
 
 export async function loadRoom(roomCode) {
@@ -61,7 +69,20 @@ export async function saveRoom(roomCode, state) {
 }
 
 export function subscribeRoom(roomCode, onUpdate) {
-  return onSnapshot(doc(db, ROOM_COLLECTION, roomCode), (snap) => {
-    if (snap.exists()) onUpdate(snap.data());
+  let active = true;
+  let unsubSnapshot = () => {};
+
+  ensureAuth().then(() => {
+    if (!active) return;
+    unsubSnapshot = onSnapshot(doc(db, ROOM_COLLECTION, roomCode), (snap) => {
+      if (snap.exists()) onUpdate(snap.data());
+    });
+  }).catch((err) => {
+    console.error("Subscribe auth error:", err);
   });
+
+  return () => {
+    active = false;
+    unsubSnapshot();
+  };
 }
