@@ -307,6 +307,27 @@ body {
   margin-top: 18px;
 }
 
+.card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.portrait-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border);
+  font-size: 1rem;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 .unit-card {
   background: #0f172a;
   border: 2px solid var(--border);
@@ -375,11 +396,13 @@ body {
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .mini-card strong {
   color: var(--accent);
-  margin-right: 4px;
 }
 
 /* MATCH */
@@ -435,6 +458,7 @@ body {
   align-items: center;
   padding: 12px;
   font-size: 1rem;
+  gap: 6px;
 }
 
 .vs-arrow {
