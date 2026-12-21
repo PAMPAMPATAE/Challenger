@@ -25,14 +25,11 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const ROOM_COLLECTION = "brass_rooms";
+const ROOM_COLLECTION = "challengers_rooms";
 
 export function ensureAuth() {
   return new Promise((resolve, reject) => {
-    if (auth.currentUser) {
-      resolve(auth.currentUser.uid);
-      return;
-    }
+    if (auth.currentUser) return resolve(auth.currentUser.uid);
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (user) {
         unsub();
@@ -53,23 +50,18 @@ export function ensureAuth() {
 
 export async function loadRoom(roomCode) {
   await ensureAuth();
-  const ref = doc(db, ROOM_COLLECTION, roomCode);
-  const snap = await getDoc(ref);
+  const snap = await getDoc(doc(db, ROOM_COLLECTION, roomCode));
   return snap.exists() ? snap.data() : null;
 }
 
 export async function saveRoom(roomCode, state) {
   await ensureAuth();
-  const ref = doc(db, ROOM_COLLECTION, roomCode);
   state.updatedAt = Date.now();
-  await setDoc(ref, state);
+  await setDoc(doc(db, ROOM_COLLECTION, roomCode), state);
 }
 
 export function subscribeRoom(roomCode, onUpdate) {
-  const ref = doc(db, ROOM_COLLECTION, roomCode);
-  return onSnapshot(ref, (snap) => {
-    if (snap.exists()) {
-      onUpdate(snap.data());
-    }
+  return onSnapshot(doc(db, ROOM_COLLECTION, roomCode), (snap) => {
+    if (snap.exists()) onUpdate(snap.data());
   });
 }
