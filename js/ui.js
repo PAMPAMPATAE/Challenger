@@ -54,6 +54,26 @@ export function renderGame(state, localPlayerId, callbacks) {
       if (!alreadyPicked) card.onclick = () => callbacks.onPickDraft(c.id);
       grid.appendChild(card);
     });
+
+    // Show player's current cards for combo planning
+    let deckBox = document.getElementById("draft-my-deck");
+    if (!deckBox) {
+      deckBox = document.createElement("div");
+      deckBox.id = "draft-my-deck";
+      deckBox.className = "current-deck-box";
+      document.getElementById("draft-panel").appendChild(deckBox);
+    }
+    const myCards = me ? me.deck : [];
+    deckBox.innerHTML = `
+      <h3>การ์ดในกองของคุณ (${myCards.length} ใบ) — ดูคอมโบก่อนเลือก</h3>
+      <div class="mini-card-strip">
+        ${myCards.map(c => `
+          <div class="mini-card">
+            <strong>⚡${c.power}</strong> ${c.name} <span class="muted">[${c.set}]</span>
+          </div>
+        `).join("")}
+      </div>
+    `;
   } else if (state.phase === "match" && state.currentMatch) {
     const m = state.currentMatch;
     document.getElementById("match-panel").classList.remove("hidden");
@@ -71,10 +91,30 @@ export function renderGame(state, localPlayerId, callbacks) {
     const ownerName = m.flagOwner === p1.id ? p1.name : p2.name;
     document.getElementById("flag-status").textContent = `🚩 ผู้ถือธง: ${ownerName}`;
     document.getElementById("flag-card-slot").innerHTML = m.flagCard
-      ? `<div class="unit-power">⚡ ${m.flagCard.power}</div><strong>${m.flagCard.name}</strong><small>${m.flagCard.ability}</small>`
+      ? `<div class="unit-power">⚡ ${m.flagCard.power}</div><strong>${m.flagCard.name}</strong><small>${m.flagCard.ability || ""}</small>`
       : "รอวางการ์ด";
-    document.getElementById("challenger-card-slot").innerHTML = m.challengerCard
-      ? `<div class="unit-power">⚡ ${m.challengerCard.power}</div><strong>${m.challengerCard.name}</strong><small>${m.challengerCard.ability}</small>`
+
+    const stack = Array.isArray(m.challengerStack) ? m.challengerStack : [];
+    const totalPower = stack.reduce((sum, c) => sum + c.power, 0);
+    document.getElementById("challenger-status").textContent = stack.length
+      ? `ผู้ท้าชิง (รวม ${totalPower} แต้ม)`
+      : "ผู้ท้าชิง";
+
+    document.getElementById("challenger-card-slot").innerHTML = stack.length
+      ? `
+        <div class="card-stack">
+          ${stack.map((c, idx) => `
+            <div class="stack-card" style="z-index: ${idx + 1};">
+              <div class="stack-card-meta">
+                <strong>${c.name}</strong>
+                <div class="muted">${c.set}</div>
+              </div>
+              <div class="stack-card-power">⚡ ${c.power}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="stack-total">รวมพลัง: ${totalPower}</div>
+      `
       : m.statusText;
 
     const resEl = document.getElementById("match-result");
