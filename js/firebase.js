@@ -1,5 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
+  getAuth,
+  signInAnonymously,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
   getFirestore,
   doc,
   getDoc,
@@ -17,17 +22,44 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getFirestore(app);
 
 const ROOM_COLLECTION = "brass_rooms";
 
+export function ensureAuth() {
+  return new Promise((resolve, reject) => {
+    if (auth.currentUser) {
+      resolve(auth.currentUser.uid);
+      return;
+    }
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        unsub();
+        resolve(user.uid);
+      } else {
+        try {
+          const cred = await signInAnonymously(auth);
+          unsub();
+          resolve(cred.user.uid);
+        } catch (err) {
+          unsub();
+          reject(err);
+        }
+      }
+    });
+  });
+}
+
 export async function loadRoom(roomCode) {
+  await ensureAuth();
   const ref = doc(db, ROOM_COLLECTION, roomCode);
   const snap = await getDoc(ref);
   return snap.exists() ? snap.data() : null;
 }
 
 export async function saveRoom(roomCode, state) {
+  await ensureAuth();
   const ref = doc(db, ROOM_COLLECTION, roomCode);
   state.updatedAt = Date.now();
   await setDoc(ref, state);
