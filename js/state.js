@@ -1,57 +1,39 @@
-import { PLAYER_COLORS, createShuffledDeck } from "./data.js";
+import { STARTER_CARDS, cloneDeckWithIds } from "./data.js";
 
-const SESSION_KEY = "brass_birmingham_session";
+const SESSION_KEY = "challengers_session";
 
 export function saveLocalSession(roomCode, playerId, playerName) {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ roomCode, playerId, playerName }));
 }
-
 export function getLocalSession() {
-  try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY));
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
 }
+export function clearLocalSession() { localStorage.removeItem(SESSION_KEY); }
 
-export function clearLocalSession() {
-  localStorage.removeItem(SESSION_KEY);
-}
-
-export function createPlayer(id, name, colorIndex) {
+export function createPlayer(id, name, isBot = false) {
   return {
     id,
     name,
-    color: PLAYER_COLORS[colorIndex % PLAYER_COLORS.length],
-    money: 17,
-    spentThisRound: 0,
-    incomeLevel: 10,
-    vp: 0,
-    hand: [],
-    developedLevel: 0
+    isBot,
+    trophies: 0,
+    wins: 0,
+    deck: cloneDeckWithIds(STARTER_CARDS, id),
+    draftPickedRound: 0
   };
 }
 
 export function createInitialGameState(roomCode, hostPlayer) {
   return {
     roomCode,
-    phase: "lobby",
-    era: "canal",
+    phase: "lobby", // "lobby" | "draft" | "match" | "finished"
     round: 1,
+    maxRounds: 7,
     hostId: hostPlayer.id,
     playerUids: [hostPlayer.id],
     players: [hostPlayer],
-    turnOrder: [hostPlayer.id],
-    currentTurnIndex: 0,
-    actionsLeft: 2,
-    deck: createShuffledDeck(),
-    market: {
-      coal: 13,
-      iron: 8
-    },
-    boardIndustries: {},
-    boardLinks: {},
-    logs: [`Room ${roomCode} created by ${hostPlayer.name}.`],
+    draftChoices: [],
+    currentMatch: null,
+    logs: [`ห้อง ${roomCode} ถูกสร้างโดย ${hostPlayer.name}`],
     updatedAt: Date.now()
   };
 }
