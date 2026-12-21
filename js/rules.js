@@ -1,159 +1,142 @@
-import { INDUSTRY_COSTS, createShuffledDeck } from "./data.js";
+import { DRAFT_POOL, cloneDeckWithIds, shuffle } from "./data.js";
 
-function log(state, message) {
-  state.logs.unshift(`[R${state.round}] ${message}`);
+function log(state, msg) {
+  state.logs.unshift(`[R${state.round}] ${msg}`);
   if (state.logs.length > 40) state.logs.pop();
 }
 
-export function getCurrentPlayer(state) {
-  const id = state.turnOrder[state.currentTurnIndex];
-  return state.players.find(p => p.id === id);
-}
-
 export function startGame(state) {
-  state.phase = "playing";
-  state.era = "canal";
   state.round = 1;
-  state.deck = createShuffledDeck();
-  state.turnOrder = state.players.map(p => p.id);
-  state.currentTurnIndex = 0;
-  state.actionsLeft = state.round === 1 ? 1 : 2;
+  beginDraftPhase(state);
+}
 
-  // Deal 8 cards to each player
-  state.players.forEach(p => {
-    p.hand = [];
-    for (let i = 0; i < 8 && state.deck.length > 0; i++) {
-      p.hand.push(state.deck.pop());
+export function beginDraftPhase(state) {
+  state.phase = "draft";
+  state.draftChoices = cloneDeckWithIds(shuffle(DRAFT_POOL).slice(0, 4), `draft_r${state.round}`);
+  // Bots auto-draft immediately
+  state.players.filter(p => p.isBot).forEach(bot => {
+    const pick = state.draftChoices[Math.floor(Math.random() * state.draftChoices.length)];
+    bot.deck.push({ ...pick, id: `${bot.id}_r${state.round}_${Math.random().toString(36).slice(2, 5)}` });
+    bot.draftPickedRound = state.round;
+  });
+  log(state, `รอบที่ ${state.round}: เริ่มเฟสจัดทัพ (เลือกการ์ด 1 ใบ)`);
+}
+
+export function pickDraftCard(state, player, cardId) {
+  if (player.draftPickedRound >= state.round) return;
+  if (cardId) {
+    const card = state.draftChoices.find(c => c.id === cardId);
+    if (card) {
+      player.deck.push({ ...card, id: `${player.id}_d${Date.now()}` });
+      log(state, `${player.name} รับ "${card.name}" (พลัง ${card.power}) เข้ากอง`);
     }
-  });
-  log(state, "Game started! Canal Era — Round 1 (1 action each).");
-}
-
-function advanceTurn(state) {
-  const player = getCurrentPlayer(state);
-  // Draw back up to 8 cards at end of turn
-  while (player.hand.length < 8 && state.deck.length > 0) {
-    player.hand.push(state.deck.pop());
-  }
-
-  state.currentTurnIndex++;
-  if (state.currentTurnIndex >= state.turnOrder.length) {
-    endRound(state);
   } else {
-    state.actionsLeft = 2;
+    log(state, `${player.name} ข้ามการเลือกการ์ด`);
+  }
+  player.draftPickedRound = state.round;
+
+  // Check if all human players picked
+  const allDone = state.players.every(p => p.isBot || p.draftPickedRound >= state.round);
+  if (allDone) {
+    beginMatchPhase(state);
   }
 }
 
-function endRound(state) {
-  // Turn order: whoever spent the LEAST goes first
-  state.turnOrder = [...state.players]
-    .sort((a, b) => a.spentThisRound - b.spentThisRound)
-    .map(p => p.id);
+export function beginMatchPhase(state) {
+  state.phase = "match";
+  const p1 = state.players[0];
+  const p2 = state.players[1] || state.players[0];
+  state.currentMatch = {
+    p1Id: p1.id,
+    p2Id: p2.id,
+    p1Deck: shuffle(p1.deck),
+    p2Deck: shuffle(p2.deck),
+    p1Bench: 0,
+    p2Bench: 0,
+    flagOwner: p1.id,
+    flagCard: null,
+    challengerCard: null,
+    winnerId: null,
+    statusText: `${p1.name} ถือธงเริ่มต้น!`
+  };
+  log(state, `เริ่มศึกชิงธง: ${p1.name} VS ${p2.name}`);
+}
 
-  // Collect income & reset spent
-  state.players.forEach(p => {
-    const income = Math.max(0, p.incomeLevel - 10);
-    p.money += income;
-    p.spentThisRound = 0;
-  });
+export function stepBattle(state) {
+  const m = state.currentMatch;
+  if (!m || m.winnerId) return;
 
+  const p1 = state.players.find(p => p.id === m.p1Id);
+  const p2 = state.players.find(p => p.id === m.p2Id);
+
+  // If no flag card yet, flag owner plays first
+  if (!m.flagCard) {
+    const deck = m.flagOwner === p1.id ? m.p1Deck : m.p2Deck;
+    if (deck.length === 0) return finishMatch(state, m.flagOwner === p1.id ? p2 : p1, "กองการ์ดหมด!");
+    m.flagCard = deck.pop();
+    m.statusText = `${m.flagOwner === p1.id ? p1.name : p2.name} วาง ${m.flagCard.name} (${m.flagCard.power}) ถือธง!`;
+    return;
+  }
+
+  // Challenger attacks
+  const isP1Flag = m.flagOwner === p1.id;
+  const attacker = isP1Flag ? p2 : p1;
+  const defender = isP1Flag ? p1 : p2;
+  const attDeck = isP1Flag ? m.p2Deck : m.p1Deck;
+
+  if (attDeck.length === 0) {
+    return finishMatch(state, defender, `${attacker.name} การ์ดหมดกอง!`);
+  }
+
+  const drawn = attDeck.pop();
+  m.challengerCard = drawn;
+
+  const bonus = drawn.ability.includes("ผู้ท้าชิง") || drawn.ability.includes("แย่งธง") ? 1 : 0;
+  const attPower = drawn.power + bonus;
+  const defBonus = m.flagCard.ability.includes("ป้องกัน") || m.flagCard.ability.includes("ถือธง") ? 1 : 0;
+  const defPower = m.flagCard.power + defBonus;
+
+  if (attPower >= defPower) {
+    // Flag captured! Old flag card goes to defender's bench
+    if (isP1Flag) m.p1Bench++; else m.p2Bench++;
+    m.statusText = `${attacker.name} (${drawn.name} ${attPower}) แย่งธงจาก ${defender.name} (${m.flagCard.name} ${defPower}) สำเร็จ!`;
+    m.flagOwner = attacker.id;
+    m.flagCard = drawn;
+    m.challengerCard = null;
+
+    if (m.p1Bench > 6) return finishMatch(state, p2, `${p1.name} ม้านั่งเต็ม (>6)!`);
+    if (m.p2Bench > 6) return finishMatch(state, p1, `${p2.name} ม้านั่งเต็ม (>6)!`);
+  } else {
+    // Attack failed! Card goes to attacker's bench
+    if (isP1Flag) m.p2Bench++; else m.p1Bench++;
+    m.statusText = `${defender.name} ป้องกันธงไว้ได้! (${attPower} < ${defPower})`;
+    if (m.p1Bench > 6) return finishMatch(state, p2, `${p1.name} ม้านั่งเต็ม (>6)!`);
+    if (m.p2Bench > 6) return finishMatch(state, p1, `${p2.name} ม้านั่งเต็ม (>6)!`);
+  }
+}
+
+export function autoFinishBattle(state) {
+  let guard = 0;
+  while (state.currentMatch && !state.currentMatch.winnerId && guard < 40) {
+    stepBattle(state);
+    guard++;
+  }
+}
+
+function finishMatch(state, winner, reason) {
+  state.currentMatch.winnerId = winner.id;
+  winner.trophies += 1 + Math.floor(state.round / 2);
+  winner.wins += 1;
+  state.currentMatch.statusText = `🏆 ${winner.name} ชนะ! (${reason})`;
+  log(state, `${winner.name} ชนะรอบที่ ${state.round} (+${1 + Math.floor(state.round / 2)} ถ้วย)`);
+
+  if (state.round >= state.maxRounds) {
+    state.phase = "finished";
+    log(state, "จบการแข่งขันทั้ง 7 รอบ!");
+  }
+}
+
+export function nextRound(state) {
   state.round++;
-  state.currentTurnIndex = 0;
-  state.actionsLeft = 2;
-  log(state, `Round ${state.round} begins. Turn order updated by lowest spend.`);
-
-  // Simple era transition when deck runs out
-  if (state.deck.length === 0 && state.players.every(p => p.hand.length === 0)) {
-    if (state.era === "canal") {
-      state.era = "rail";
-      state.round = 1;
-      state.boardLinks = {}; // Clear canals
-      state.deck = createShuffledDeck();
-      state.players.forEach(p => {
-        for (let i = 0; i < 8 && state.deck.length > 0; i++) {
-          p.hand.push(state.deck.pop());
-        }
-      });
-      log(state, "CANAL ERA ENDED! Welcome to the Rail Era.");
-    } else {
-      state.phase = "finished";
-      log(state, "GAME OVER! Final scores calculated.");
-    }
-  }
-}
-
-function spendCardAndAction(state, player, cardId) {
-  const idx = player.hand.findIndex(c => c.id === cardId);
-  if (idx !== -1) player.hand.splice(idx, 1);
-
-  state.actionsLeft--;
-  if (state.actionsLeft <= 0) {
-    advanceTurn(state);
-  }
-}
-
-export function performLoan(state, player, cardId) {
-  player.money += 30;
-  player.incomeLevel = Math.max(0, player.incomeLevel - 3);
-  log(state, `${player.name} took a £30 Loan (-3 income).`);
-  spendCardAndAction(state, player, cardId);
-}
-
-export function performDevelop(state, player, cardId) {
-  if (state.market.iron <= 0) {
-    player.money += 0; // simplified fallback
-  } else {
-    state.market.iron--;
-  }
-  player.developedLevel++;
-  player.vp += 1;
-  log(state, `${player.name} developed an industry tile.`);
-  spendCardAndAction(state, player, cardId);
-}
-
-export function performNetwork(state, player, cardId, linkId) {
-  if (state.boardLinks[linkId]) return false;
-  const cost = state.era === "canal" ? 3 : 5;
-  if (player.money < cost) return false;
-
-  player.money -= cost;
-  player.spentThisRound += cost;
-  state.boardLinks[linkId] = { ownerId: player.id, era: state.era };
-  player.vp += 2;
-  log(state, `${player.name} built a ${state.era} link (£${cost}).`);
-  spendCardAndAction(state, player, cardId);
-  return true;
-}
-
-export function performBuild(state, player, cardId, cityId, industryType) {
-  const info = INDUSTRY_COSTS[industryType];
-  if (!info || player.money < info.money) return false;
-
-  player.money -= info.money;
-  player.spentThisRound += info.money;
-
-  if (!state.boardIndustries[cityId]) state.boardIndustries[cityId] = [];
-  state.boardIndustries[cityId].push({
-    type: industryType,
-    ownerId: player.id,
-    flipped: false
-  });
-  player.vp += info.vp;
-  player.incomeLevel += 1;
-  log(state, `${player.name} built ${info.label} in ${cityId} (£${info.money}).`);
-  spendCardAndAction(state, player, cardId);
-  return true;
-}
-
-export function performSell(state, player, cardId) {
-  player.vp += 4;
-  player.incomeLevel += 2;
-  log(state, `${player.name} sold goods to the market (+4 VP).`);
-  spendCardAndAction(state, player, cardId);
-}
-
-export function performScout(state, player, cardId) {
-  player.hand.push({ id: `wild_loc_${Date.now()}`, kind: "location", value: "wild", label: "Wild Location" });
-  log(state, `${player.name} scouted a Wild Card.`);
-  spendCardAndAction(state, player, cardId);
+  beginDraftPhase(state);
 }
