@@ -1,15 +1,5 @@
 import { STARTER_CARDS, cloneDeckWithIds } from "./data.js";
 
-const SESSION_KEY = "challengers_session";
-
-export function saveLocalSession(roomCode, playerId, playerName) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ roomCode, playerId, playerName }));
-}
-export function getLocalSession() {
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
-}
-export function clearLocalSession() { localStorage.removeItem(SESSION_KEY); }
-
 export function createPlayer(id, name, isBot = false) {
   return {
     id,
@@ -29,7 +19,6 @@ export function createInitialGameState(roomCode, hostPlayer) {
     round: 1,
     maxRounds: 7,
     hostId: hostPlayer.id,
-    playerUids: [hostPlayer.id],
     players: [hostPlayer],
     draftChoices: [],
     currentMatch: null,
