@@ -1,11 +1,5 @@
 import { ensureAuth, loadRoom, saveRoom, subscribeRoom } from "./firebase.js";
-import {
-  createInitialGameState,
-  createPlayer,
-  saveLocalSession,
-  getLocalSession,
-  clearLocalSession
-} from "./state.js";
+import { createInitialGameState, createPlayer } from "./state.js";
 import { startGame, pickDraftCard, stepBattle, autoFinishBattle, nextRound } from "./rules.js";
 import { renderGame } from "./ui.js";
 
@@ -22,20 +16,9 @@ const uiCallbacks = {
     const me = currentState.players.find(p => p.id === localPlayerId);
     if (!me) return;
     pickDraftCard(currentState, me, cardId);
-    await syncSave();
+    await syncRoom();
   }
 };
-
-// Auto-resume saved session
-const saved = getLocalSession();
-if (saved && saved.roomCode) {
-  document.getElementById("resume-banner").classList.remove("hidden");
-  document.getElementById("saved-room-label").textContent = `${saved.roomCode} (${saved.playerName})`;
-  document.getElementById("btn-resume-session").onclick = async () => {
-    const uid = await ensureAuth();
-    enterRoom(saved.roomCode, uid, saved.playerName);
-  };
-}
 
 document.getElementById("btn-create-room").onclick = async () => {
   const name = document.getElementById("player-name").value.trim();
@@ -49,7 +32,7 @@ document.getElementById("btn-create-room").onclick = async () => {
     const state = createInitialGameState(room, createPlayer(uid, name, false));
     await saveRoom(room, state);
     setStatus("");
-    enterRoom(room, uid, name);
+    enterRoom(room, uid);
   } catch (err) {
     setStatus("Error: " + (err.code || err.message));
   }
@@ -68,21 +51,18 @@ document.getElementById("btn-join-room").onclick = async () => {
     if (!already) {
       if (existing.players.length >= 8) return setStatus("ห้องเต็มแล้ว (สูงสุด 8 คน)");
       existing.players.push(createPlayer(uid, name, false));
-      if (!existing.playerUids) existing.playerUids = [];
-      if (!existing.playerUids.includes(uid)) existing.playerUids.push(uid);
       existing.logs.unshift(`${name} เข้าร่วมห้อง`);
       await saveRoom(room, existing);
     }
     setStatus("");
-    enterRoom(room, already ? already.id : uid, name);
+    enterRoom(room, already ? already.id : uid);
   } catch (err) {
     setStatus("Error: " + (err.code || err.message));
   }
 };
 
-function enterRoom(roomCode, playerId, playerName) {
+function enterRoom(roomCode, playerId) {
   localPlayerId = playerId;
-  saveLocalSession(roomCode, playerId, playerName);
   document.getElementById("lobby-view").classList.add("hidden");
   document.getElementById("game-view").classList.remove("hidden");
   if (unsubscribe) unsubscribe();
@@ -92,30 +72,27 @@ function enterRoom(roomCode, playerId, playerName) {
   });
 }
 
-async function syncSave() {
-  const el = document.getElementById("save-indicator");
-  el.textContent = "กำลังบันทึก...";
+async function syncRoom() {
   await saveRoom(currentState.roomCode, currentState);
-  el.textContent = "● บันทึกแล้ว";
 }
 
 document.getElementById("btn-add-bot").onclick = async () => {
   const botNum = currentState.players.filter(p => p.isBot).length + 1;
   currentState.players.push(createPlayer(`bot_${Date.now()}`, `Bot #${botNum}`, true));
   currentState.logs.unshift(`เพิ่ม Bot #${botNum} เข้าห้อง`);
-  await syncSave();
+  await syncRoom();
 };
 
 document.getElementById("btn-start-game").onclick = async () => {
   startGame(currentState);
-  await syncSave();
+  await syncRoom();
 };
 
 document.getElementById("btn-skip-draft").onclick = async () => {
   const me = currentState.players.find(p => p.id === localPlayerId);
   if (!me) return;
   pickDraftCard(currentState, me, null);
-  await syncSave();
+  await syncRoom();
 };
 
 document.getElementById("btn-step-battle").onclick = async () => {
@@ -126,15 +103,14 @@ document.getElementById("btn-step-battle").onclick = async () => {
   } else {
     stepBattle(currentState);
   }
-  await syncSave();
+  await syncRoom();
 };
 
 document.getElementById("btn-auto-battle").onclick = async () => {
   autoFinishBattle(currentState);
-  await syncSave();
+  await syncRoom();
 };
 
 document.getElementById("btn-leave-room").onclick = () => {
-  clearLocalSession();
   location.reload();
 };
