@@ -1,3 +1,19 @@
+const CARD_BADGES = {
+  recruit: "🛡️",
+  champion: "👑",
+  hermit: "🏰",
+  jester: "🃏",
+  stable_boy: "🐎",
+  ufo: "🛸",
+  necromancer: "🕯️",
+  illusionist: "🎭"
+};
+
+export function cardPortrait(card) {
+  const icon = CARD_BADGES[card.key] || "⚔️";
+  return `<span class="portrait-badge" aria-hidden="true">${icon}</span>`;
+}
+
 export function renderGame(state, localPlayerId, callbacks) {
   document.getElementById("display-room-code").textContent = state.roomCode;
   document.getElementById("display-round").textContent = state.round;
