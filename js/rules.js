@@ -1,4 +1,4 @@
-import { DRAFT_POOL, cloneDeckWithIds, shuffle } from "./data.js";
+import { MAP_CARDS, getDraftPoolForRound, cloneDeckWithIds, shuffle } from "./data.js";
 
 function log(state, msg) {
   state.logs.unshift(`[R${state.round}] ${msg}`);
@@ -7,24 +7,32 @@ function log(state, msg) {
 
 export function startGame(state) {
   state.round = 1;
+  state.mapCard = shuffle(MAP_CARDS)[0];
+  log(state, `สุ่มแผนที่: ${state.mapCard.name} (${state.mapCard.ability})`);
   beginDraftPhase(state);
 }
 
 export function beginDraftPhase(state) {
+  if (!state.mapCard) {
+    state.mapCard = shuffle(MAP_CARDS)[0];
+  }
   state.phase = "draft";
-  state.draftChoices = cloneDeckWithIds(shuffle(DRAFT_POOL).slice(0, 4), `draft_r${state.round}`);
-  state.players.filter(p => p.isBot).forEach(bot => {
+  const pool = getDraftPoolForRound(state.round);
+  state.draftChoices = cloneDeckWithIds(shuffle(pool).slice(0, 4), `draft_r${state.round}`);
+
+  state.players.filter((p) => p.isBot).forEach((bot) => {
     const pick = state.draftChoices[Math.floor(Math.random() * state.draftChoices.length)];
     bot.deck.push({ ...pick, id: `${bot.id}_r${state.round}_${Math.random().toString(36).slice(2, 5)}` });
     bot.draftPickedRound = state.round;
   });
-  log(state, `รอบที่ ${state.round}: เริ่มเฟสจัดทัพ (เลือกการ์ด 1 ใบ)`);
+
+  log(state, `รอบที่ ${state.round}: เริ่มเฟสจัดทัพ (ชุด ${state.round <= 2 ? "A" : state.round <= 5 ? "B" : "C"})`);
 }
 
 export function pickDraftCard(state, player, cardId) {
   if (player.draftPickedRound >= state.round) return;
   if (cardId) {
-    const card = state.draftChoices.find(c => c.id === cardId);
+    const card = state.draftChoices.find((c) => c.id === cardId);
     if (card) {
       player.deck.push({ ...card, id: `${player.id}_d${Date.now()}` });
       log(state, `${player.name} รับ "${card.name}" (พลัง ${card.power}) เข้ากอง`);
@@ -34,7 +42,7 @@ export function pickDraftCard(state, player, cardId) {
   }
   player.draftPickedRound = state.round;
 
-  const allDone = state.players.every(p => p.isBot || p.draftPickedRound >= state.round);
+  const allDone = state.players.every((p) => p.isBot || p.draftPickedRound >= state.round);
   if (allDone) {
     beginMatchPhase(state);
   }
@@ -51,6 +59,8 @@ export function beginMatchPhase(state) {
     p2Deck: shuffle(p2.deck),
     p1Bench: 0,
     p2Bench: 0,
+    p1BenchCards: [],
+    p2BenchCards: [],
     flagOwner: p1.id,
     flagCard: null,
     challengerStack: [],
@@ -60,37 +70,46 @@ export function beginMatchPhase(state) {
   log(state, `เริ่มศึกชิงธง: ${p1.name} VS ${p2.name}`);
 }
 
-function getCardPower(card, role) {
-  let bonus = 0;
-  if (!card || !card.ability) return card ? card.power : 0;
-  if (role === "flag" && (card.ability.includes("ป้องกัน") || card.ability.includes("ถือธง"))) {
-    bonus += 1;
+function getCardPower(card, role, mapCard) {
+  if (!card) return 0;
+  let power = card.power || 0;
+  const ability = card.ability || "";
+
+  if (role === "flag" && (ability.includes("ถือธง") || ability.includes("ป้องกัน"))) {
+    power += 1;
   }
-  if (role === "challenger" && (card.ability.includes("ผู้ท้าชิง") || card.ability.includes("แย่งธง") || card.ability.includes("บุก"))) {
-    bonus += 1;
+  if (role === "challenger" && (ability.includes("แย่งธง") || ability.includes("โจมตี"))) {
+    power += 1;
   }
-  return card.power + bonus;
+
+  if (mapCard) {
+    if (role === "flag") power += mapCard.defenderBonus || 0;
+    if (role === "challenger") power += mapCard.attackerBonus || 0;
+    if (mapCard.setBonus && mapCard.setBonus.sets.includes(card.set)) {
+      power += mapCard.setBonus.bonus || 0;
+    }
+  }
+  return power;
 }
 
 export function stepBattle(state) {
   const m = state.currentMatch;
   if (!m || m.winnerId) return;
 
-  if (!Array.isArray(m.challengerStack)) {
-    m.challengerStack = m.challengerCard ? [m.challengerCard] : [];
-  }
+  m.p1BenchCards = Array.isArray(m.p1BenchCards) ? m.p1BenchCards : [];
+  m.p2BenchCards = Array.isArray(m.p2BenchCards) ? m.p2BenchCards : [];
+  m.challengerStack = Array.isArray(m.challengerStack) ? m.challengerStack : [];
 
-  const p1 = state.players.find(p => p.id === m.p1Id);
-  const p2 = state.players.find(p => p.id === m.p2Id);
+  const p1 = state.players.find((p) => p.id === m.p1Id);
+  const p2 = state.players.find((p) => p.id === m.p2Id);
 
-  // Flag holder sets the target card first
   if (!m.flagCard) {
     const deck = m.flagOwner === p1.id ? m.p1Deck : m.p2Deck;
     if (deck.length === 0) return finishMatch(state, m.flagOwner === p1.id ? p2 : p1, "กองการ์ดหมด!");
     m.flagCard = deck.pop();
     m.challengerStack = [];
     const ownerName = m.flagOwner === p1.id ? p1.name : p2.name;
-    m.statusText = `${ownerName} วาง ${m.flagCard.name} (${getCardPower(m.flagCard, "flag")} แต้ม) ถือธง!`;
+    m.statusText = `${ownerName} วาง ${m.flagCard.name} (${getCardPower(m.flagCard, "flag", state.mapCard)} แต้ม) ถือธง!`;
     return;
   }
 
@@ -106,22 +125,29 @@ export function stepBattle(state) {
   const drawn = attDeck.pop();
   m.challengerStack.push(drawn);
 
-  const flagPower = getCardPower(m.flagCard, "flag");
-  const stackPower = m.challengerStack.reduce((sum, c) => sum + getCardPower(c, "challenger"), 0);
+  const flagPower = getCardPower(m.flagCard, "flag", state.mapCard);
+  const stackPower = m.challengerStack.reduce(
+    (sum, c) => sum + getCardPower(c, "challenger", state.mapCard),
+    0
+  );
 
   if (stackPower >= flagPower) {
-    // Equal or more: challenger captures the flag; previous flag card goes to defender's bench
-    if (isP1Flag) m.p1Bench++; else m.p2Bench++;
+    if (isP1Flag) {
+      m.p1BenchCards.push(m.flagCard);
+      m.p1Bench = m.p1BenchCards.length;
+    } else {
+      m.p2BenchCards.push(m.flagCard);
+      m.p2Bench = m.p2BenchCards.length;
+    }
     m.statusText = `${attacker.name} รวมพลัง ${stackPower} >= ${flagPower} แย่งธงจาก ${defender.name} สำเร็จ!`;
     m.flagOwner = attacker.id;
-    m.flagCard = drawn; // top card of the winning stack becomes the new flag card
+    m.flagCard = drawn;
     m.challengerStack = [];
 
     if (m.p1Bench > 6) return finishMatch(state, p2, `${p1.name} ม้านั่งเต็ม (>6)!`);
     if (m.p2Bench > 6) return finishMatch(state, p1, `${p2.name} ม้านั่งเต็ม (>6)!`);
   } else {
-    // Still below flag power: keep cards stacked and let next draw add on top
-    m.statusText = `${attacker.name} จั่ว ${drawn.name} — รวม ${stackPower} / ${flagPower} แต้ม (จั่วเพิ่มเพื่อรวมแต้ม)`;
+    m.statusText = `${attacker.name} จั่ว ${drawn.name} — รวม ${stackPower} / ${flagPower} แต้ม`;
   }
 }
 
