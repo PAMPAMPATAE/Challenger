@@ -1,5 +1,6 @@
 import {
   MAP_CARDS,
+  createStarterDeck,
   getDraftTierForRound,
   getDraftPoolForRound,
   cloneDeckWithIds,
@@ -14,6 +15,11 @@ function log(state, msg) {
 export function startGame(state) {
   state.round = 1;
   state.mapCard = shuffle(MAP_CARDS)[0];
+  state.players.forEach((p) => {
+    if (!Array.isArray(p.deck) || p.deck.length === 0) {
+      p.deck = createStarterDeck(p.id);
+    }
+  });
   log(state, `สุ่มแผนที่: ${state.mapCard.name} (${state.mapCard.ability})`);
   beginDraftPhase(state);
 }
