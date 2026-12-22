@@ -1,3 +1,5 @@
+import { DRAFT_POOL_A, DRAFT_POOL_B, DRAFT_POOL_C } from "./data.js";
+
 const CARD_BADGES = {
   newcomer: "🆕",
   talent: "⭐",
@@ -12,7 +14,7 @@ const CARD_BADGES = {
   navigator: "🧭",
   shark: "🦈",
   siren: "🧜‍♀️",
-  submarine: " submarines".trim() ? "SUB" : "🌊",
+  submarine: "🌊",
   kraken: "🐙",
   hermit: "🧙",
   jester: "🃏",
@@ -28,8 +30,7 @@ const CARD_BADGES = {
   ufo: "🛸",
   necromancer: "🕯️",
   illusionist: "🎭",
-  alpha: "🤖",
-  cyber: "🦾"
+  alpha: "🤖"
 };
 
 const SET_BADGES = {
@@ -84,12 +85,47 @@ function renderMapBadge(mapCard) {
   `;
 }
 
+function renderMapScheduleCard(mapCard, activeRound) {
+  if (!mapCard) return "";
+  const tiers = mapCard.roundTiers || ["A", "A", "B", "B", "B", "C", "C"];
+  const colorClass = `map-${(mapCard.color || "red").toLowerCase()}`;
+  return `
+    <div class="map-sheet-card ${colorClass}">
+      <div class="map-sheet-header">
+        <span class="map-dot"></span>
+        <strong>${mapCard.name}</strong>
+      </div>
+      <div class="map-sub">${mapCard.ability || ""}</div>
+      <div class="round-schedule-strip" aria-label="ตารางชุดการ์ดตามรอบ">
+        ${tiers
+          .map((t, i) => {
+            const r = i + 1;
+            const active = r === activeRound ? "is-active" : "";
+            return `<span class="round-pill ${active}">R${r}: <b>${t}</b></span>`;
+          })
+          .join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderTrayStack(tier, count, isActive) {
+  return `
+    <div class="deck-tray ${isActive ? "is-active" : ""}">
+      <div class="tray-label">${tier}</div>
+      <div class="tray-cards">
+        <div class="tray-back">CHALLENGERS!</div>
+        <div class="tray-count">${count} ใบ</div>
+      </div>
+    </div>
+  `;
+}
+
 export function renderGame(state, localPlayerId, callbacks) {
   document.getElementById("display-room-code").textContent = state.roomCode;
   document.getElementById("display-round").textContent = state.round;
   document.getElementById("display-phase").textContent = state.phase.toUpperCase();
 
-  // Top-right map card
   const topActions = document.querySelector(".top-actions");
   let mapSlot = document.getElementById("top-map-slot");
   if (!mapSlot && topActions) {
@@ -111,7 +147,6 @@ export function renderGame(state, localPlayerId, callbacks) {
     !(state.phase === "lobby" && isHost && state.players.length < 8)
   );
 
-  // Standings
   const list = document.getElementById("players-list");
   list.innerHTML = "";
   [...state.players]
@@ -147,6 +182,37 @@ export function renderGame(state, localPlayerId, callbacks) {
     grid.innerHTML = "";
     const me = state.players.find((p) => p.id === localPlayerId);
     const alreadyPicked = me && me.draftPickedRound >= state.round;
+
+    const tiers = state.mapCard?.roundTiers || ["A", "A", "B", "B", "B", "C", "C"];
+    const activeTier = tiers[Math.max(0, Math.min(6, (state.round || 1) - 1))];
+
+    let boardWrap = document.getElementById("tabletop-draft-board");
+    if (!boardWrap) {
+      boardWrap = document.createElement("div");
+      boardWrap.id = "tabletop-draft-board";
+      boardWrap.className = "tabletop-board";
+      grid.parentNode.insertBefore(boardWrap, grid);
+      boardWrap.innerHTML = `
+        <div id="draft-trays" class="draft-trays-col"></div>
+        <div id="draft-mat-area" class="draft-mat-col"></div>
+      `;
+    }
+
+    document.getElementById("draft-trays").innerHTML = [
+      renderTrayStack("C", DRAFT_POOL_C.length, activeTier === "C"),
+      renderTrayStack("B", DRAFT_POOL_B.length, activeTier === "B"),
+      renderTrayStack("A", DRAFT_POOL_A.length, activeTier === "A")
+    ].join("");
+
+    const matArea = document.getElementById("draft-mat-area");
+    matArea.innerHTML = `
+      ${renderMapScheduleCard(state.mapCard, state.round)}
+      <div class="playmat-banner">
+        <span class="playmat-flag">🚩</span>
+        <span>กองที่ต้องเลือกตามแผนที่รอบนี้: <strong>Deck ${activeTier}</strong></span>
+      </div>
+    `;
+    matArea.appendChild(grid);
 
     state.draftChoices.forEach((c) => {
       const card = document.createElement("div");
@@ -190,7 +256,9 @@ export function renderGame(state, localPlayerId, callbacks) {
     `;
   } else if (state.phase === "match" && state.currentMatch) {
     const m = state.currentMatch;
-    document.getElementById("match-panel").classList.remove("hidden");
+    const matchPanel = document.getElementById("match-panel");
+    matchPanel.classList.remove("hidden");
+
     const p1 = state.players.find((p) => p.id === m.p1Id);
     const p2 = state.players.find((p) => p.id === m.p2Id);
 
@@ -202,6 +270,18 @@ export function renderGame(state, localPlayerId, callbacks) {
     document.getElementById("p2-deck-count").textContent = m.p2Deck.length;
     document.getElementById("p1-bench-count").textContent = m.p1Bench;
     document.getElementById("p2-bench-count").textContent = m.p2Bench;
+
+    const flagZone = matchPanel.querySelector(".flag-zone");
+    const mapColor = `map-${(state.mapCard?.color || "red").toLowerCase()}`;
+    if (flagZone && !flagZone.parentElement.classList.contains("battle-playmat")) {
+      const mat = document.createElement("div");
+      mat.className = `battle-playmat ${mapColor}`;
+      mat.innerHTML = `<div class="playmat-center-token">🚩</div>`;
+      flagZone.parentNode.insertBefore(mat, flagZone);
+      mat.appendChild(flagZone);
+    } else if (flagZone?.parentElement.classList.contains("battle-playmat")) {
+      flagZone.parentElement.className = `battle-playmat ${mapColor}`;
+    }
 
     const isP1Flag = m.flagOwner === p1.id;
     const p1Slot = document.getElementById("flag-card-slot");
@@ -238,7 +318,6 @@ export function renderGame(state, localPlayerId, callbacks) {
       `
       : `<div class="muted">รอวางการ์ดธง</div>`;
 
-    // Fixed sides: P1 always left, P2 always right; move flag badge only
     document.getElementById("flag-status").textContent = isP1Flag
       ? `🚩 ${p1.name} (ถือธง)`
       : `⚔️ ${p1.name} (ผู้ท้าชิง)`;
@@ -249,9 +328,8 @@ export function renderGame(state, localPlayerId, callbacks) {
     p1Slot.innerHTML = isP1Flag ? flagHtml : stackHtml;
     p2Slot.innerHTML = !isP1Flag ? flagHtml : stackHtml;
 
-    // Visible bench cards beside each side
     let benchBox = document.getElementById("side-benches-box");
-    const benchRow = document.querySelector(".bench-row");
+    const benchRow = matchPanel.querySelector(".bench-row");
     if (!benchBox && benchRow) {
       benchBox = document.createElement("div");
       benchBox.id = "side-benches-box";
