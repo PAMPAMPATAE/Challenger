@@ -1,55 +1,105 @@
 const CARD_BADGES = {
-  recruit: "🛡️",
+  newcomer: "🆕",
+  talent: "⭐",
+  dog: "🐶",
   champion: "👑",
-  a_dog: "🐶",
-  a_jester: "🃏",
-  a_thief: "🏴‍☠️",
-  hermit: "🏰",
+  treasure: "🧰",
+  merman: "🧜",
+  sailor: "⛵",
+  parrot: "🦜",
+  cook: "👨‍🍳",
+  lifeguard: "🛟",
+  navigator: "🧭",
+  shark: "🦈",
+  siren: "🧜‍♀️",
+  submarine: " submarines".trim() ? "SUB" : "🌊",
+  kraken: "🐙",
+  hermit: "🧙",
+  jester: "🃏",
   stable_boy: "🐎",
-  b_knight: "⚔️",
-  b_ninja: "🥷",
-  b_mage: "🔥",
+  pig: "🐷",
+  blacksmith: "🔨",
+  sorcerer: "🔮",
+  knight: "⚔️",
+  horse: "🐴",
+  prince: "🤴",
+  bard: "🎶",
+  dragon: "🐉",
   ufo: "🛸",
   necromancer: "🕯️",
-  c_golem: "🪨",
-  c_ufo: "👽",
-  c_mech: "🤖",
   illusionist: "🎭",
-  a_1: "🔹",
-  b_1: "🔸",
-  c_1: "💠"
+  alpha: "🤖",
+  cyber: "🦾"
 };
 
 const SET_BADGES = {
-  STARTER: "🛡️",
-  Basic: "⚔️",
+  Starter: "🛡️",
+  Sea: "🌊",
   City: "🏙️",
   Castle: "🏰",
   Show: "🎪",
-  Shadow: "🥷",
-  Lab: "🧪",
-  Sea: "🌊",
-  Space: "🛸",
   Haunted: "👻",
-  A: "🅰️",
-  B: "🅱️",
-  C: "©️"
+  Lab: "🧪",
+  Space: "🛸",
+  Robot: "🤖",
+  Solo: "🎯"
 };
 
 function cardPortrait(card) {
   if (!card) return `<span class="portrait-badge" aria-hidden="true">⚔️</span>`;
-  const icon =
-    CARD_BADGES[card.key] ||
-    SET_BADGES[card.set] ||
-    SET_BADGES[card.tier] ||
-    "⚔️";
+  const icon = CARD_BADGES[card.key] || SET_BADGES[card.set] || "⚔️";
   return `<span class="portrait-badge" aria-hidden="true">${icon}</span>`;
+}
+
+function renderBenchCards(cards) {
+  if (!cards || cards.length === 0) {
+    return `<div class="muted">ไม่มีการ์ดบนม้านั่ง</div>`;
+  }
+  return `
+    <div class="bench-card-list">
+      ${cards
+        .map(
+          (c) => `
+        <div class="bench-mini-card">
+          ${cardPortrait(c)} <strong>⚡${c.power}</strong> ${c.name}
+        </div>
+      `
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderMapBadge(mapCard) {
+  if (!mapCard) return "";
+  const colorClass = `map-${(mapCard.color || "blue").toLowerCase()}`;
+  return `
+    <div id="top-map-card" class="top-map-card ${colorClass}" title="${mapCard.ability || ""}">
+      <span class="map-dot"></span>
+      <div>
+        <div class="map-title">${mapCard.name}</div>
+        <div class="map-sub">${mapCard.ability || ""}</div>
+      </div>
+    </div>
+  `;
 }
 
 export function renderGame(state, localPlayerId, callbacks) {
   document.getElementById("display-room-code").textContent = state.roomCode;
   document.getElementById("display-round").textContent = state.round;
   document.getElementById("display-phase").textContent = state.phase.toUpperCase();
+
+  // Top-right map card
+  const topActions = document.querySelector(".top-actions");
+  let mapSlot = document.getElementById("top-map-slot");
+  if (!mapSlot && topActions) {
+    mapSlot = document.createElement("div");
+    mapSlot.id = "top-map-slot";
+    topActions.appendChild(mapSlot);
+  }
+  if (mapSlot) {
+    mapSlot.innerHTML = renderMapBadge(state.mapCard);
+  }
 
   const isHost = state.hostId === localPlayerId;
   document.getElementById("btn-start-game").classList.toggle(
@@ -80,11 +130,8 @@ export function renderGame(state, localPlayerId, callbacks) {
       list.appendChild(el);
     });
 
-  document.getElementById("game-log").innerHTML = state.logs
-    .map((l) => `<li>${l}</li>`)
-    .join("");
+  document.getElementById("game-log").innerHTML = state.logs.map((l) => `<li>${l}</li>`).join("");
 
-  // Toggle panels
   ["lobby-panel", "draft-panel", "match-panel", "final-panel"].forEach((id) => {
     document.getElementById(id).classList.add("hidden");
   });
@@ -134,7 +181,7 @@ export function renderGame(state, localPlayerId, callbacks) {
           .map(
             (c) => `
           <div class="mini-card">
-            ${cardPortrait(c)} <strong>⚡${c.power}</strong> ${c.name} <span class="muted">[${c.set || c.tier || ""}]</span>
+            ${cardPortrait(c)} <strong>⚡${c.power}</strong> ${c.name} <span class="muted">[${c.set || ""}]</span>
           </div>
         `
           )
@@ -146,6 +193,7 @@ export function renderGame(state, localPlayerId, callbacks) {
     document.getElementById("match-panel").classList.remove("hidden");
     const p1 = state.players.find((p) => p.id === m.p1Id);
     const p2 = state.players.find((p) => p.id === m.p2Id);
+
     document.getElementById("match-p1-name").textContent = p1.name;
     document.getElementById("match-p2-name").textContent = p2.name;
     document.getElementById("p1-bench-label").textContent = p1.name;
@@ -155,24 +203,12 @@ export function renderGame(state, localPlayerId, callbacks) {
     document.getElementById("p1-bench-count").textContent = m.p1Bench;
     document.getElementById("p2-bench-count").textContent = m.p2Bench;
 
-    const ownerName = m.flagOwner === p1.id ? p1.name : p2.name;
-    document.getElementById("flag-status").textContent = `🚩 ผู้ถือธง: ${ownerName}`;
-    document.getElementById("flag-card-slot").innerHTML = m.flagCard
-      ? `
-        ${cardPortrait(m.flagCard)}
-        <div class="unit-power">⚡ ${m.flagCard.power}</div>
-        <strong>${m.flagCard.name}</strong>
-        <small>${m.flagCard.ability || ""}</small>
-      `
-      : "รอวางการ์ด";
+    const isP1Flag = m.flagOwner === p1.id;
+    const p1Slot = document.getElementById("flag-card-slot");
+    const p2Slot = document.getElementById("challenger-card-slot");
 
     const stack = Array.isArray(m.challengerStack) ? m.challengerStack : [];
-    const totalPower = stack.reduce((sum, c) => sum + c.power, 0);
-    document.getElementById("challenger-status").textContent = stack.length
-      ? `ผู้ท้าชิง (รวม ${totalPower} แต้ม)`
-      : "ผู้ท้าชิง";
-
-    document.getElementById("challenger-card-slot").innerHTML = stack.length
+    const stackHtml = stack.length
       ? `
         <div class="card-stack">
           ${stack
@@ -181,7 +217,7 @@ export function renderGame(state, localPlayerId, callbacks) {
             <div class="stack-card" style="z-index: ${idx + 1};">
               <div class="stack-card-meta">
                 ${cardPortrait(c)} <strong>${c.name}</strong>
-                <div class="muted">${c.set || c.tier || ""}</div>
+                <div class="muted">${c.set || ""}</div>
               </div>
               <div class="stack-card-power">⚡ ${c.power}</div>
             </div>
@@ -189,9 +225,51 @@ export function renderGame(state, localPlayerId, callbacks) {
             )
             .join("")}
         </div>
-        <div class="stack-total">รวมพลัง: ${totalPower}</div>
+        <div class="stack-total">รวมพลัง: ${stack.reduce((sum, c) => sum + c.power, 0)}</div>
       `
-      : m.statusText;
+      : `<div class="muted">รอจั่วการ์ดผู้ท้าชิง</div>`;
+
+    const flagHtml = m.flagCard
+      ? `
+        ${cardPortrait(m.flagCard)}
+        <div class="unit-power">⚡ ${m.flagCard.power}</div>
+        <strong>${m.flagCard.name}</strong>
+        <small>${m.flagCard.ability || ""}</small>
+      `
+      : `<div class="muted">รอวางการ์ดธง</div>`;
+
+    // Fixed sides: P1 always left, P2 always right; move flag badge only
+    document.getElementById("flag-status").textContent = isP1Flag
+      ? `🚩 ${p1.name} (ถือธง)`
+      : `⚔️ ${p1.name} (ผู้ท้าชิง)`;
+    document.getElementById("challenger-status").textContent = !isP1Flag
+      ? `🚩 ${p2.name} (ถือธง)`
+      : `⚔️ ${p2.name} (ผู้ท้าชิง)`;
+
+    p1Slot.innerHTML = isP1Flag ? flagHtml : stackHtml;
+    p2Slot.innerHTML = !isP1Flag ? flagHtml : stackHtml;
+
+    // Visible bench cards beside each side
+    let benchBox = document.getElementById("side-benches-box");
+    const benchRow = document.querySelector(".bench-row");
+    if (!benchBox && benchRow) {
+      benchBox = document.createElement("div");
+      benchBox.id = "side-benches-box";
+      benchBox.className = "side-benches-grid";
+      benchRow.insertAdjacentElement("afterend", benchBox);
+    }
+    if (benchBox) {
+      benchBox.innerHTML = `
+        <div class="bench-column">
+          <h4>ม้านั่ง ${p1.name} (${(m.p1BenchCards || []).length}/6)</h4>
+          ${renderBenchCards(m.p1BenchCards)}
+        </div>
+        <div class="bench-column">
+          <h4>ม้านั่ง ${p2.name} (${(m.p2BenchCards || []).length}/6)</h4>
+          ${renderBenchCards(m.p2BenchCards)}
+        </div>
+      `;
+    }
 
     const resEl = document.getElementById("match-result");
     const stepBtn = document.getElementById("btn-step-battle");
@@ -199,8 +277,7 @@ export function renderGame(state, localPlayerId, callbacks) {
     if (m.winnerId) {
       resEl.classList.remove("hidden");
       resEl.textContent = m.statusText;
-      stepBtn.textContent =
-        state.round < state.maxRounds ? "ไปรอบถัดไป ➔" : "ดูผลสรุป 🏆";
+      stepBtn.textContent = state.round < state.maxRounds ? "ไปรอบถัดไป ➔" : "ดูผลสรุป 🏆";
       autoBtn.classList.add("hidden");
     } else {
       resEl.classList.add("hidden");
