@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Challengers! ศึกชิงธง — Online</title>
-  <link rel="stylesheet" href="./css/style.css" />
+  <title>Challengers! (ศึกชิงธง)</title>
+  <link rel="stylesheet" href="./css/style.css?v=20261222" />
 </head>
 <body>
   <!-- LOBBY VIEW -->
-  <div id="lobby-view" class="screen">
+  <section id="lobby-view" class="screen">
     <div class="lobby-card">
       <h1>⚔️ CHALLENGERS!</h1>
       <p class="subtitle">ศึกชิงธง • Auto-Battler Party Game</p>
 
       <div class="form-group">
-        <label for="player-name">ชื่อผู้เล่น (Your Name)</label>
-        <input id="player-name" type="text" placeholder="ใส่ชื่อของคุณ" maxlength="20" />
+        <label for="player-name-input">ชื่อผู้เล่น (Your Name)</label>
+        <input id="player-name-input" type="text" placeholder="ใส่ชื่อของคุณ" />
       </div>
 
       <div class="form-group">
-        <label for="room-code">รหัสห้อง (Room Code)</label>
-        <input id="room-code" type="text" placeholder="เช่น FLAG1" maxlength="10" />
+        <label for="room-code-input">รหัสห้อง (Room Code)</label>
+        <input id="room-code-input" type="text" placeholder="เช่น FLAG1" />
       </div>
 
       <div class="btn-row">
@@ -29,21 +29,22 @@
       </div>
 
       <div id="lobby-status" class="status-msg"></div>
+
       <div id="resume-banner" class="resume-banner hidden">
-        <span>พบเกมที่ค้างไว้: <strong id="saved-room-label"></strong></span>
-        <button id="btn-resume-session" class="btn small">กลับเข้าเกม</button>
+        <span>พบเกมที่ค้างไว้</span>
+        <button id="btn-resume-game" class="btn small primary">กลับเข้าเกม</button>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- GAME VIEW -->
-  <div id="game-view" class="screen hidden">
+  <section id="game-view" class="screen hidden">
     <header class="top-bar">
       <div class="room-info">
-        <span class="badge">ห้อง: <strong id="display-room-code"></strong></span>
+        <span class="badge">ห้อง: <strong id="display-room-code">-</strong></span>
         <span class="badge round-badge">รอบ <strong id="display-round">1</strong> / 7</span>
         <span class="badge phase-badge" id="display-phase">LOBBY</span>
-        <span class="badge save-indicator" id="save-indicator">● บันทึกแล้ว</span>
+        <span class="badge save-indicator" id="save-status">บันทึกแล้ว</span>
       </div>
       <div class="top-actions">
         <button id="btn-add-bot" class="btn small secondary hidden">+ เพิ่มบอท AI</button>
@@ -52,60 +53,61 @@
       </div>
     </header>
 
-    <main class="game-layout">
-      <!-- LEFT: STANDINGS & LOG -->
+    <div class="game-layout">
       <aside class="sidebar">
         <h3>อันดับ & ถ้วยรางวัล (🏆)</h3>
         <div id="players-list"></div>
 
+        <h4>บันทึกการแข่งขัน</h4>
         <div class="log-box">
-          <h4>บันทึกการแข่งขัน</h4>
           <ul id="game-log"></ul>
         </div>
       </aside>
 
-      <!-- CENTER: ARENA / DRAFT -->
-      <section class="arena-container">
-        <div id="lobby-panel" class="panel hidden">
+      <main class="arena-container">
+        <div id="lobby-panel" class="panel">
           <h2>รอผู้เล่นเข้าห้อง (2–8 คน)</h2>
-          <p class="muted">หัวหน้าห้องสามารถกด <strong>+ เพิ่มบอท AI</strong> เพื่อให้ครบจำนวนคู่แล้วกดเริ่มเกมได้เลย</p>
+          <p class="muted">หัวหน้าห้องสามารถกด + เพิ่มบอท AI เพื่อให้ครบจำนวนคู่แล้วกดเริ่มเกมได้เลย</p>
         </div>
 
         <div id="draft-panel" class="panel hidden">
           <h2>เฟสจัดทัพ (Deck Phase) — เลือกการ์ดเข้ากอง 1 ใบ</h2>
           <p class="muted">กำลังเลือกสำหรับรอบที่ <span id="draft-round-num">1</span></p>
           <div id="draft-cards" class="card-grid"></div>
-          <button id="btn-skip-draft" class="btn secondary small" style="margin-top:12px;">ข้าม (ไม่รับการ์ด)</button>
+          <div class="btn-row" style="justify-content: center;">
+            <button id="btn-skip-draft" class="btn small secondary">ข้าม (ไม่รับการ์ด)</button>
+          </div>
         </div>
 
         <div id="match-panel" class="panel hidden">
           <div class="arena-header">
-            <div class="fighter-tag" id="match-p1-name">P1</div>
-            <div class="vs-badge">⚔️ ชิงธง ⚔️</div>
-            <div class="fighter-tag" id="match-p2-name">P2</div>
+            <span id="match-p1-name" class="fighter-tag">P1</span>
+            <span class="vs-badge">⚔️ ชิงธง ⚔️</span>
+            <span id="match-p2-name" class="fighter-tag">P2</span>
           </div>
 
           <div class="flag-zone">
             <div class="flag-holder">
-              <div class="flag-label" id="flag-status">ยังไม่มีผู้ถือธง</div>
-              <div class="active-card-slot" id="flag-card-slot">—</div>
+              <div id="flag-status" class="flag-label">ยังไม่มีผู้ถือธง</div>
+              <div id="flag-card-slot" class="active-card-slot">รอวางการ์ด</div>
             </div>
             <div class="vs-arrow">VS</div>
             <div class="flag-holder">
-              <div class="flag-label" id="challenger-status">ผู้ท้าชิง</div>
-              <div class="active-card-slot" id="challenger-card-slot">—</div>
+              <div id="challenger-status" class="flag-label">ผู้ท้าชิง</div>
+              <div id="challenger-card-slot" class="active-card-slot">รอจั่วการ์ด</div>
             </div>
           </div>
 
           <div class="bench-row">
-            <div><strong id="p1-bench-label">Bench P1</strong> (<span id="p1-deck-count">0</span> ใบในกอง): <span id="p1-bench-count">0</span>/6</div>
-            <div><strong id="p2-bench-label">Bench P2</strong> (<span id="p2-deck-count">0</span> ใบในกอง): <span id="p2-bench-count">0</span>/6</div>
+            <div>Bench <span id="p1-bench-label">P1</span> (<span id="p1-deck-count">0</span> ใบในกอง): <strong id="p1-bench-count">0</strong>/6</div>
+            <div>Bench <span id="p2-bench-label">P2</span> (<span id="p2-deck-count">0</span> ใบในกอง): <strong id="p2-bench-count">0</strong>/6</div>
           </div>
 
           <div class="match-controls">
             <button id="btn-step-battle" class="btn primary">จั่วการ์ดปะทะ!</button>
             <button id="btn-auto-battle" class="btn secondary">จำลองจบแมตช์อัตโนมัติ</button>
           </div>
+
           <div id="match-result" class="match-result hidden"></div>
         </div>
 
@@ -113,10 +115,10 @@
           <h2>🏆 จบการแข่งขัน!</h2>
           <div id="final-standings"></div>
         </div>
-      </section>
-    </main>
-  </div>
+      </main>
+    </div>
+  </section>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="./js/main.js?v=20261222"></script>
 </body>
 </html>
