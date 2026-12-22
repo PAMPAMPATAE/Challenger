@@ -1,4 +1,10 @@
-import { MAP_CARDS, getDraftPoolForRound, cloneDeckWithIds, shuffle } from "./data.js";
+import {
+  MAP_CARDS,
+  getDraftTierForRound,
+  getDraftPoolForRound,
+  cloneDeckWithIds,
+  shuffle
+} from "./data.js";
 
 function log(state, msg) {
   state.logs.unshift(`[R${state.round}] ${msg}`);
@@ -17,7 +23,8 @@ export function beginDraftPhase(state) {
     state.mapCard = shuffle(MAP_CARDS)[0];
   }
   state.phase = "draft";
-  const pool = getDraftPoolForRound(state.round);
+  const tier = getDraftTierForRound(state.round, state.mapCard);
+  const pool = getDraftPoolForRound(state.round, state.mapCard);
   state.draftChoices = cloneDeckWithIds(shuffle(pool).slice(0, 4), `draft_r${state.round}`);
 
   state.players.filter((p) => p.isBot).forEach((bot) => {
@@ -26,7 +33,7 @@ export function beginDraftPhase(state) {
     bot.draftPickedRound = state.round;
   });
 
-  log(state, `รอบที่ ${state.round}: เริ่มเฟสจัดทัพ (ชุด ${state.round <= 2 ? "A" : state.round <= 5 ? "B" : "C"})`);
+  log(state, `รอบที่ ${state.round}: เริ่มเฟสจัดทัพ (ชุด ${tier} ตามแผนที่ ${state.mapCard.color})`);
 }
 
 export function pickDraftCard(state, player, cardId) {
