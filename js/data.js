@@ -46,6 +46,26 @@ export const STARTER_CARDS = [
   { key: "champion", name: "แชมป์เปี้ยน", power: 4, set: "Starter", tier: "S", ability: "การ์ดเริ่มต้น" }
 ];
 
+export function createStarterDeck(prefix = "starter") {
+  const counts = [
+    { card: STARTER_CARDS[0], count: 4 }, // หน้าใหม่ (1)
+    { card: STARTER_CARDS[1], count: 3 }, // ดาวรุ่ง (2)
+    { card: STARTER_CARDS[2], count: 2 }, // หมาคู่ใจ (3)
+    { card: STARTER_CARDS[3], count: 1 }  // แชมป์เปี้ยน (4)
+  ];
+
+  const deck = [];
+  counts.forEach(({ card, count }, groupIdx) => {
+    for (let i = 0; i < count; i++) {
+      deck.push({
+        ...card,
+        id: `${prefix}_${groupIdx}_${i}_${Math.random().toString(36).slice(2, 6)}`
+      });
+    }
+  });
+  return deck;
+}
+
 export const DRAFT_POOL_A = [
   { key: "treasure", name: "หีบสมบัติ", power: 2, set: "Sea", tier: "A", ability: "เมื่อถือธง: การ์ดนี้ +2 พลัง" },
   { key: "merman", name: "มนุษย์เงือก", power: 1, set: "Sea", tier: "A", ability: "หากมีอย่างน้อย 1 เซตบนม้านั่ง การ์ดนี้ +1 พลัง" },
