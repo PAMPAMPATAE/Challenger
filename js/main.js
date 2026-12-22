@@ -1,3 +1,4 @@
+import { createStarterDeck } from "./data.js";
 import {
   startGame,
   pickDraftCard,
@@ -75,18 +76,18 @@ function createInitialState(roomCode, hostPlayer) {
 }
 
 function createPlayer(name, isBot = false) {
+  const id = isBot ? `bot_${Math.random().toString(36).slice(2, 8)}` : localPlayerId;
   return {
-    id: isBot ? `bot_${Math.random().toString(36).slice(2, 8)}` : localPlayerId,
+    id,
     name,
     isBot,
     trophies: 0,
     wins: 0,
-    deck: [],
+    deck: createStarterDeck(id),
     draftPickedRound: 0
   };
 }
 
-// --- Persistence Layer (uses js/firebase.js if compatible, else localStorage) ---
 async function readRoom(roomCode) {
   if (typeof fb.getRoom === "function") {
     return await fb.getRoom(roomCode);
@@ -127,7 +128,6 @@ function watchRoom(roomCode, onUpdate) {
   unsubscribeRoom = () => window.removeEventListener("storage", onStorage);
 }
 
-// --- UI & Action Handlers ---
 const uiCallbacks = {
   onPickDraft: async (cardId) => {
     if (!gameState || !currentRoomCode) return;
@@ -233,11 +233,14 @@ async function handleJoinRoom() {
         return;
       }
       players.push(createPlayer(name, false));
-    } else {
-      players.forEach((p) => {
-        if (p.id === localPlayerId) p.name = name;
-      });
     }
+
+    players.forEach((p) => {
+      if (p.id === localPlayerId) p.name = name;
+      if (!Array.isArray(p.deck) || p.deck.length === 0) {
+        p.deck = createStarterDeck(p.id);
+      }
+    });
 
     const nextState = {
       mapCard: null,
