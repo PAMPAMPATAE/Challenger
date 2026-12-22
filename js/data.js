@@ -5,7 +5,8 @@ export const MAP_CARDS = [
     name: "แผนที่แดง (สนามปะทะดุเดือด)",
     ability: "+1 พลังเมื่อเป็นฝ่ายบุก/แย่งธง",
     attackerBonus: 1,
-    defenderBonus: 0
+    defenderBonus: 0,
+    roundTiers: ["A", "A", "B", "B", "B", "C", "C"]
   },
   {
     key: "map_green",
@@ -13,7 +14,8 @@ export const MAP_CARDS = [
     name: "แผนที่เขียว (แนวป้องกันธรรมชาติ)",
     ability: "+1 พลังเมื่อถือธงป้องกัน",
     attackerBonus: 0,
-    defenderBonus: 1
+    defenderBonus: 1,
+    roundTiers: ["A", "B", "A", "B", "C", "B", "C"]
   },
   {
     key: "map_blue",
@@ -22,7 +24,8 @@ export const MAP_CARDS = [
     ability: "การ์ดสายน้ำ/ทะเล +1 พลัง",
     attackerBonus: 0,
     defenderBonus: 0,
-    setBonus: { sets: ["Sea"], bonus: 1 }
+    setBonus: { sets: ["Sea"], bonus: 1 },
+    roundTiers: ["A", "A", "A", "B", "B", "C", "C"]
   },
   {
     key: "map_yellow",
@@ -31,7 +34,8 @@ export const MAP_CARDS = [
     ability: "การ์ดสายโชว์/เมือง +1 พลัง",
     attackerBonus: 0,
     defenderBonus: 0,
-    setBonus: { sets: ["Show", "City"], bonus: 1 }
+    setBonus: { sets: ["Show", "City"], bonus: 1 },
+    roundTiers: ["A", "B", "B", "A", "C", "B", "C"]
   }
 ];
 
@@ -43,22 +47,18 @@ export const STARTER_CARDS = [
 ];
 
 export const DRAFT_POOL_A = [
-  // Sea / Ocean (Sheet 1)
   { key: "treasure", name: "หีบสมบัติ", power: 2, set: "Sea", tier: "A", ability: "เมื่อถือธง: การ์ดนี้ +2 พลัง" },
   { key: "merman", name: "มนุษย์เงือก", power: 1, set: "Sea", tier: "A", ability: "หากมีอย่างน้อย 1 เซตบนม้านั่ง การ์ดนี้ +1 พลัง" },
   { key: "sailor", name: "กะลาสีเรือ", power: 2, set: "Sea", tier: "A", ability: "ค้นหากองการ์ด เลือก 1 ใบวางบนกอง" },
   { key: "parrot", name: "นกแก้ว", power: 3, set: "Sea", tier: "A", ability: "จั่วซ้ำ / คอมโบ 2x" },
-  // Castle / Town (Sheet 2)
   { key: "hermit", name: "ฤาษี", power: 2, set: "Castle", tier: "A", ability: "หากไม่มีการ์ดบนม้านั่ง การ์ดนี้ +2 พลัง" },
   { key: "jester", name: "ตัวตลก", power: 1, set: "Show", tier: "A", ability: "หากมีฐานพลัง 1 บนม้านั่ง การ์ดนี้ +3 พลัง" },
   { key: "stable_boy", name: "เด็กดูแลคอก", power: 2, set: "City", tier: "A", ability: "+1 พลังต่อการ์ดฐานพลัง 3 บนม้านั่ง" },
-  // Studio / Show (Sheet 2)
   { key: "makeup_artist", name: "ช่างแต่งหน้า", power: 1, set: "Show", tier: "A", ability: "จากม้านั่ง: การ์ดฐานพลัง <=2 -1 พลังช่วงโจมตี" },
   { key: "movie_star", name: "ดาราดัง", power: 2, set: "Show", tier: "A", ability: "นำหน้าใหม่สูงสุด 2 ใบจากกองหรือม้านั่ง" },
   { key: "gangster", name: "แก๊งสเตอร์", power: 2, set: "City", tier: "A", ability: "ช่วงโจมตี: การ์ดนี้ +2 พลัง" },
   { key: "cat", name: "แมว", power: 3, set: "City", tier: "A", ability: "คอมโบ 3x" },
   { key: "vendor", name: "พ่อค้าแม่ค้า", power: 2, set: "City", tier: "A", ability: "จากม้านั่ง: การ์ดคุณ +1 พลัง" },
-  // Haunted / Lab (Sheet 2)
   { key: "butler", name: "พ่อบ้าน", power: 1, set: "Haunted", tier: "A", ability: "ย้ายการ์ดสูงสุด 2 ใบจากม้านั่งไปกองทิ้ง" },
   { key: "spider", name: "แมงมุม", power: 3, set: "Haunted", tier: "A", ability: "คอมโบ 2x" },
   { key: "shapeshifter", name: "ผู้แปลงร่าง", power: 2, set: "Lab", tier: "A", ability: "เมื่อถูกเลือก: อาจนำการ์ดจากกองมาแทน" },
@@ -66,18 +66,15 @@ export const DRAFT_POOL_A = [
 ];
 
 export const DRAFT_POOL_B = [
-  // Sea / Ocean (Sheet 1)
   { key: "cook", name: "พ่อครัว", power: 2, set: "Sea", tier: "B", ability: "จากม้านั่ง: การ์ดผู้ถือธง +1 พลัง" },
   { key: "lifeguard", name: "ไลฟ์การ์ด", power: 4, set: "Sea", tier: "B", ability: "หากมีใบเดียวในกอง การ์ดนี้ +2 พลัง" },
   { key: "navigator", name: "ต้นหนเรือ", power: 4, set: "Sea", tier: "B", ability: "ดู 2 ใบแรกของกอง จัดลำดับใหม่" },
   { key: "shark", name: "ฉลาม", power: 5, set: "Sea", tier: "B", ability: "คอมโบ 2x" },
-  // Castle / Town (Sheet 2)
   { key: "pig", name: "หมู", power: 3, set: "City", tier: "B", ability: "คอมโบ 3x" },
   { key: "blacksmith", name: "ช่างตีเหล็ก", power: 3, set: "Castle", tier: "B", ability: "จากม้านั่ง: การ์ดของคุณ -1 พลัง" },
   { key: "sorcerer", name: "จอมเวท", power: 4, set: "Castle", tier: "B", ability: "วางการ์ดฐานพลัง <=3 จากม้านั่งลงกองทิ้ง" },
   { key: "knight", name: "อัศวิน", power: 3, set: "Castle", tier: "B", ability: "ช่วงโจมตี: -1 พลังต่อถ้วยของคู่แข่ง" },
   { key: "horse", name: "ม้า", power: 5, set: "City", tier: "B", ability: "คอมโบ 3x" },
-  // Studio / Show (Sheet 2)
   { key: "reporter", name: "นักข่าว", power: 2, set: "Show", tier: "B", ability: "ดู 2 ใบแรกของกอง เลือก 1 ใบ" },
   { key: "mascot", name: "มาสคอต", power: 2, set: "Show", tier: "B", ability: "+1 พลังต่อเซตที่ต่างกันบนม้านั่ง" },
   { key: "director", name: "ผู้กำกับ", power: 4, set: "Show", tier: "B", ability: "จากม้านั่ง: การ์ด 4 ใบ -1 พลังช่วงโจมตี" },
@@ -88,7 +85,6 @@ export const DRAFT_POOL_B = [
   { key: "clairvoyant", name: "นักพยากรณ์", power: 4, set: "Show", tier: "B", ability: "เมื่อเสียธง: ค้นหากองการ์ด 1 ใบ" },
   { key: "mime", name: "นักแสดงใบ้", power: 1, set: "Show", tier: "B", ability: "-1 พลังต่อช่องว่างบนม้านั่ง" },
   { key: "rubber_duck", name: "เป็ดยาง", power: 5, set: "Sea", tier: "B", ability: "[ตรวจสอบข้อความบนการ์ดจริง]" },
-  // Haunted / Lab (Sheet 2)
   { key: "necromancer", name: "จอมขมังเวท", power: 3, set: "Haunted", tier: "B", ability: "วางการ์ดฐานพลัง <=7 จากม้านั่งบนกอง" },
   { key: "ghost", name: "ผี", power: 1, set: "Haunted", tier: "B", ability: "คู่แข่งวางการ์ดบนสุดลงกองทิ้ง" },
   { key: "teenager", name: "วัยรุ่น", power: 2, set: "City", tier: "B", ability: "-1 พลังต่อการ์ดเซตเดียวกันบนม้านั่ง" },
@@ -101,15 +97,12 @@ export const DRAFT_POOL_B = [
 ];
 
 export const DRAFT_POOL_C = [
-  // Sea / Ocean (Sheet 1)
   { key: "siren", name: "ไซเรน", power: 6, set: "Sea", tier: "C", ability: "อาจนำการ์ดจากม้านั่งคู่แข่งลงกองทิ้ง" },
   { key: "submarine", name: "เรือดำน้ำ", power: 9, set: "Sea", tier: "C", ability: "วางการ์ดล่างสุดของกองลงกองทิ้ง" },
   { key: "kraken", name: "คราเคน", power: 7, set: "Sea", tier: "C", ability: "คอมโบ 2x" },
-  // Castle / Town (Sheet 2)
   { key: "prince", name: "เจ้าชาย", power: 5, set: "Castle", tier: "C", ability: "เมื่อเสียธง: วางการ์ดนี้ลงกองทิ้ง" },
   { key: "bard", name: "นักกวี", power: 4, set: "Castle", tier: "C", ability: "จากม้านั่ง: การ์ดของคุณ -1 ช่วงโจมตี" },
   { key: "dragon", name: "มังกร", power: 7, set: "Castle", tier: "C", ability: "คอมโบ 2x" },
-  // Studio / Show (Sheet 2)
   { key: "fan_bus", name: "รถบัสแฟนคลับ", power: 6, set: "Show", tier: "C", ability: "หากมี >=3 ถ้วย รับ 2 ถ้วย" },
   { key: "lion", name: "สิงโต", power: 5, set: "Show", tier: "C", ability: "คอมโบ 2x" },
   { key: "heroine", name: "นางเอก", power: 5, set: "Show", tier: "C", ability: "เมื่อถือธง: รับ 2 ถ้วย" },
@@ -121,7 +114,6 @@ export const DRAFT_POOL_C = [
   { key: "bumper_car", name: "รถบั๊ม", power: 6, set: "Show", tier: "C", ability: "ดู 3 ใบแรกของกอง" },
   { key: "teddy_bear", name: "ตุ๊กตาหมี", power: 7, set: "Haunted", tier: "C", ability: "คอมโบ 2x" },
   { key: "skeleton", name: "โครงกระดูก", power: 2, set: "Haunted", tier: "C", ability: "เมื่อถือธง: -1 ต่อการ์ดเลเวล C" },
-  // Haunted / Lab (Sheet 2)
   { key: "vampire", name: "แวมไพร์", power: 4, set: "Haunted", tier: "C", ability: "นำการ์ดเลเวล B จากม้านั่งวางบนกอง" },
   { key: "vacuum_cleaner", name: "เครื่องดูดฝุ่น", power: 5, set: "Lab", tier: "C", ability: "ย้ายการ์ดสูงสุด 3 ใบจากม้านั่งไปกองทิ้ง" },
   { key: "werewolf", name: "มนุษย์หมาป่า", power: 7, set: "Haunted", tier: "C", ability: "คอมโบ 2x" },
@@ -154,9 +146,18 @@ export const DRAFT_POOL = [
   ...DRAFT_POOL_C
 ];
 
-export function getDraftPoolForRound(round) {
-  if (round <= 2) return DRAFT_POOL_A;
-  if (round <= 5) return DRAFT_POOL_B;
+export function getDraftTierForRound(round, mapCard) {
+  const schedule = Array.isArray(mapCard?.roundTiers)
+    ? mapCard.roundTiers
+    : ["A", "A", "B", "B", "B", "C", "C"];
+  const idx = Math.max(0, Math.min(schedule.length - 1, (round || 1) - 1));
+  return schedule[idx];
+}
+
+export function getDraftPoolForRound(round, mapCard) {
+  const tier = getDraftTierForRound(round, mapCard);
+  if (tier === "A") return DRAFT_POOL_A;
+  if (tier === "B") return DRAFT_POOL_B;
   return DRAFT_POOL_C;
 }
 
